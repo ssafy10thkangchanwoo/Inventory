@@ -1,0 +1,544 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CodeBlockFile xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Id="1f59ffe2-1976-449b-9209-0a6b0936b110" Language="Lua" Name="SimpleInventory" Type="Component" Source="None" ModifyTime="2025-03-17T21:35:08.4371901+09:00">
+  <CoreVersion Major="0" Minor="2" />
+  <ScriptVersion Major="1" Minor="1" />
+  <Description />
+  <Properties>
+    <CodeBlockProperty Name="Gold" Type="integer" DefaultValue="100000" SyncDirection="None" />
+    <CodeBlockProperty Name="ItemStacks" Type="table" DefaultValue="{Equ={},Con={},Mat={},Qst={}}" SyncDirection="None" />
+    <CodeBlockProperty Name="Capacity" Type="number" DefaultValue="32" SyncDirection="None" />
+  </Properties>
+  <Methods>
+    <CodeBlockMethod Name="OnBeginPlay" ExecSpace="ServerOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Code><![CDATA[
+    -- 데이터 스토리지에서 인벤토리 데이터 불러오기
+    local userId = self.Entity.PlayerComponent.UserId
+    local userDataStorage = _DataStorageService:GetUserDataStorage(userId)
+    local errorCode, loadData = userDataStorage:GetAndWait("SimpleInventoryData")
+
+    -- 데이터 로드 실패 시 에러 코드 출력
+    if errorCode ~= 0 then
+    	log_error("[SimpleInventory] 데이터 로딩 실패:" .. tostring(errorCode))
+    	return
+    end    
+
+--test
+    self:AddItem("potion_red", 1)
+    self:AddItem("potion_blue", 1)
+    self:AddItem("potion_redpill", 1)
+    self:AddItem("potion_bluepill", 1)
+    self:AddItem("arrow", 3) 
+	self:AddItem("sword", 1) 
+	self:AddItem("shell", 1) 
+
+
+
+    -- 로드된 데이터가 있다면 적용
+    if loadData ~= nil then
+    	self:Deserialize(loadData)
+    end
+    
+    -- 인벤토리 초기화 이벤트 발생
+    self:SendInitializedEvent()
+    
+    -- 일정 시간마다 자동 저장
+    local saveInventory = function()
+    local saveData = self:Serialize()
+    userDataStorage:SetAsync("SimpleInventoryData", saveData, function() log ("[SimpleInventory] 저장 완료") end)
+    	log ("[SimpleInventory] 저장 중...")
+    end
+    
+    local saveInterval = 300
+    _TimerService:SetTimerRepeat(saveInventory, saveInterval, saveInterval)  
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="Deserialize" ExecSpace="All">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="dataString" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+--    if dataString == nil or dataString == "" then
+--        return
+--    end
+--
+--    local dataTable = _HttpService:JSONDecode(dataString)
+--    local gold = dataTable.Gold
+--    local stacks = dataTable.ItemStacks
+--
+--    self.Gold = math.tointeger(gold)
+--    
+--
+--    local equipmentCnt = 0 
+--    local ConsumptionCnt = 0 
+--    local MaterialCnt = 0 
+--    local EquipmentCnt = 0 
+--
+--
+--
+--    if stacks ~= nil then
+--        for _, stackData in pairs(stacks) do
+--            local stack = ItemStack()
+--            stack:FromTable(stackData)
+--            self.ItemStacks[stack.SlotIndex] = stack
+--        end
+--    end
+--
+
+    if dataString == nil or dataString == "" then
+        return
+    end
+    
+    local dataTable = _HttpService:JSONDecode(dataString)
+    local gold = dataTable.Gold
+    local stacks = dataTable.ItemStacks
+    
+    self.Gold = math.tointeger(gold)
+    
+    if stacks ~= nil then
+        -- 각 카테고리별로 스택을 역직렬화
+        for category, categoryData in pairs(stacks) do
+            self.ItemStacks[category] = {}  -- 카테고리를 초기화
+            
+            for _, stackData in pairs(categoryData) do
+                local stack = ItemStack()
+                stack:FromTable(stackData)  -- 역직렬화하여 테이블로 변환
+                
+                -- SlotIndex 및 Type 사용 (역직렬화된 값을 그대로 사용)
+                self.ItemStacks[category][stack.SlotIndex] = stack
+            end
+        end
+    end
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="Serialize" ExecSpace="All">
+      <Return Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+      <Code><![CDATA[
+    local dataTable = {}
+    local itemStacks = {}
+    
+    dataTable.Gold = self.Gold
+--    
+--    for _, stack in pairs(self.ItemStacks) do
+--        local stackData = stack:ToTable()
+--        table.insert(itemStacks, stackData)
+--    end
+--    
+--    if #itemStacks > 0 then
+--        dataTable.ItemStacks = itemStacks
+--    end
+--    
+--    return _HttpService:JSONEncode(dataTable)
+--
+
+    
+    -- 카테고리별로 카운터와 카테고리명을 테이블로 미리 정의
+    local categories = {
+        Equ = 0,
+        Con = 0,
+        Etc = 0,
+        Qst = 0
+    }
+    
+    -- ItemStacks의 각 카테고리를 순회
+    for category, stacks in pairs(self.ItemStacks) do
+        local categoryData = {}
+        
+        -- 각 카테고리 내의 스택을 순회
+        for _, stack in pairs(stacks) do
+            -- SlotIndex를 카테고리별로 증가시키면서 설정
+            categories[category] = categories[category] + 1
+            stack.SlotIndex = categories[category]
+            stack.Type = category  -- Type도 설정
+            
+            local stackData = stack:ToTable()  -- SlotIndex 및 Type이 포함된 데이터를 테이블로 변환
+            table.insert(categoryData, stackData)
+        end
+        
+        if #categoryData > 0 then
+            itemStacks[category] = categoryData
+        end
+    end
+        
+
+    
+    if next(itemStacks) ~= nil then
+        dataTable.ItemStacks = itemStacks
+    end 
+	
+    
+    return _HttpService:JSONEncode(dataTable)
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SendInitializedEvent" ExecSpace="ServerOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Code><![CDATA[
+    local event = SimpleInventoryInitializedEvent()
+    event.Gold = self.Gold
+    event.ItemStacks = self.ItemStacks
+    self.Entity:SendEvent(event)
+    
+    -- 로컬 플레이어에게만 전달
+    self:SendInitializedEventToClient(event, self.Entity.PlayerComponent.UserId)
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SendInitializedEventToClient" ExecSpace="Client">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="event" Type="SimpleInventoryInitializedEvent" DefaultValue="" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    self.Gold = event.Gold
+    self.ItemStacks = event.ItemStacks
+    self.Entity:SendEvent(event)
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="AddItem" ExecSpace="ServerOnly">
+      <Return Type="integer" DefaultValue="0" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="itemId" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+        <CodeBlockProperty Name="itemCount" Type="integer" DefaultValue="0" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    local itemInfo = _Data.ItemTable[itemId]
+
+    if itemInfo == nil then
+        log_error("[SimpleInventory] (AddItem) 아이템 Id 오류: " .. itemId)
+        return
+    end
+
+    if itemCount <= 0 then
+        log_error("[SimpleInventory] (AddItem) 아이템 Count 오류: " .. itemCount)
+        return
+    end
+
+    local maxStackCount = itemInfo.MaxStackCount
+    local remain = itemCount
+    local type = itemInfo.Type
+
+    if self.ItemStacks[type] == nil then 
+        log_error("[SimpleInventory] (AddItem) 카테고리 오류: " .. type)
+        return
+    end
+
+    -- 기존 슬롯에 아이템 채우기
+    for i = 1, self.Capacity do
+        if remain <= 0 then
+            break
+        end
+
+        ---@type ItemStack
+        local stack = self.ItemStacks[type][i]
+    
+        -- stack이 nil이면 해당 루프를 건너뜀
+        if stack == nil then
+            continue  -- 해당 슬롯이 비어 있으면 다음 루프
+        end
+
+        if stack.ItemId == itemId then
+            local addCount = math.min(maxStackCount - stack.Count, remain)
+            stack.Count = stack.Count + addCount
+            remain = remain - addCount
+
+            self:SendItemModifiedEvent(stack)
+        end
+    end
+
+    -- 새로운 슬롯을 생성해 남은 아이템을 담기
+    for i = 1, self.Capacity do
+        if remain <= 0 then
+            break
+        end
+
+        -- 빈 슬롯을 찾기
+        if self.ItemStacks[type][i] ~= nil then
+            continue  -- 슬롯이 비어 있지 않으면 다음 루프
+        end
+
+        local addCount = math.min(maxStackCount, remain)
+
+        local newStack = ItemStack()
+        newStack.Type = type
+        newStack.SlotIndex = i
+        newStack.ItemId = itemId
+        newStack.Count = addCount
+        self.ItemStacks[type][i] = newStack
+
+        remain = remain - addCount
+
+        self:SendItemAddedEvent(newStack)
+    end
+
+    -- 남은 개수를 반환
+    return remain
+
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SendItemAddedEventToClient" ExecSpace="Client">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="event" Type="SimpleInventoryItemAddedEvent" DefaultValue="" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    local stack = ItemStack()
+	stack.Type = event.Type
+    stack.SlotIndex = event.SlotIndex
+    stack.ItemId = event.ItemId
+    stack.Count = event.ItemCount
+    self.ItemStacks[event.Type][event.SlotIndex] = stack
+
+    self.Entity:SendEvent(event)
+
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SendItemAddedEvent" ExecSpace="ServerOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="stack" Type="ItemStack" DefaultValue="" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    local event = SimpleInventoryItemAddedEvent()
+	event.Type = stack.Type
+    event.SlotIndex = stack.SlotIndex
+    event.ItemId = stack.ItemId
+    event.ItemCount = stack.Count
+    self.Entity:SendEvent(event)
+
+    -- 로컬 플레이어에게만 전달
+    self:SendItemAddedEventToClient(event, self.Entity.PlayerComponent.UserId)
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SendItemModifiedEventToClient" ExecSpace="Client">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="event" Type="SimpleInventoryItemModifiedEvent" DefaultValue="" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    ---@type ItemStack
+    local stack = self.ItemStacks[event.Type][event.SlotIndex]
+	stack.Type = event.Type
+    stack.SlotIndex = event.SlotIndex
+    stack.ItemId = event.ItemId
+    stack.Count = event.ItemCount
+
+    self.Entity:SendEvent(event) 
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SendItemModifiedEvent" ExecSpace="ServerOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="stack" Type="ItemStack" DefaultValue="" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    local event = SimpleInventoryItemModifiedEvent()
+	event.Type = stack.Type
+    event.SlotIndex = stack.SlotIndex
+    event.ItemId = stack.ItemId
+    event.ItemCount = stack.Count
+    self.Entity:SendEvent(event)
+
+    -- 로컬 플레이어에게만 전달
+    self:SendItemModifiedEventToClient(event, self.Entity.PlayerComponent.UserId)
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="HasSpaceFor" ExecSpace="ServerOnly">
+      <Return Type="boolean" DefaultValue="false" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="itemId" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+        <CodeBlockProperty Name="itemCount" Type="integer" DefaultValue="0" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    local itemInfo = _Data.ItemTable[itemId]
+
+    if itemInfo == nil then
+    	log_error("[SimpleInventory] (HasSpaceFor) 아이템 Id 오류: " .. itemId)
+    	return
+    end
+
+    if itemCount <= 0 then
+    	log_error("[SimpleInventory] (HasSpaceFor) 아이템 Count 오류: " .. itemCount)
+    	return
+    end
+
+    local maxStackCount = itemInfo.MaxStackCount
+    local remain = itemCount
+	local type = itemInfo.Type
+
+
+    -- 타입 유효성 검사
+    if self.ItemStacks[type] == nil then
+        log_error("[SimpleInventory] 잘못된 타입: " .. tostring(type))
+        return false
+    end
+
+
+    for i = 1, self.Capacity do
+    	if remain <= 0 then
+    		break
+    	end
+	
+    	---@type ItemStack
+    	local stack = self.ItemStacks[type][i]
+
+    	if stack == nil then
+    		remain = remain - maxStackCount
+    	elseif stack.ItemId == itemId then
+    		remain = remain - math.min(maxStackCount - stack.Count, remain)
+    	end
+    end
+
+    return (remain <= 0)
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SendItemRemovedEventToClient" ExecSpace="Client">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="event" Type="SimpleInventoryItemRemovedEvent" DefaultValue="" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+self.ItemStacks[event.Type][event.SlotIndex] = nil
+
+self.Entity:SendEvent(event)
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SendItemRemovedEvent" ExecSpace="ServerOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="stack" Type="ItemStack" DefaultValue="" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    local event = SimpleInventoryItemRemovedEvent()
+    event.Type = stack.Type
+	event.SlotIndex = stack.SlotIndex
+    event.ItemId = stack.ItemId
+    self.Entity:SendEvent(event)
+
+    -- 로컬 플레이어에게만 전달
+    self:SendItemRemovedEventToClient(event, self.Entity.PlayerComponent.UserId)
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="RemoveItemAt" ExecSpace="ServerOnly">
+      <Return Type="boolean" DefaultValue="false" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="itemType" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+        <CodeBlockProperty Name="slotIndex" Type="integer" DefaultValue="0" SyncDirection="None" />
+        <CodeBlockProperty Name="itemCount" Type="integer" DefaultValue="0" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    -- 유효한 타입인지 확인 (예: Equ, Con, Etc, Qst)
+    if self.ItemStacks[itemType] == nil then
+        log_error("[SimpleInventory] (RemoveItemAt) 잘못된 아이템 타입: " .. tostring(itemType))
+        return false
+    end
+
+    -- 슬롯 인덱스가 올바른 범위인지 확인
+    if slotIndex < 1 or slotIndex > self.Capacity then
+        log_error("[SimpleInventory] (RemoveItemAt) 슬롯 인덱스 오류: " .. tostring(slotIndex))
+        return false
+    end
+
+    -- 아이템 개수가 올바른지 확인
+    if itemCount < 1 then
+        log_error("[SimpleInventory] (RemoveItemAt) 아이템 Count 오류: " .. tostring(itemCount))
+        return false
+    end
+
+    ---@type ItemStack
+    local stack = self.ItemStacks[itemType][slotIndex]
+
+    -- 해당 슬롯에 아이템이 있는지 확인
+    if stack == nil then
+        log_error("[SimpleInventory] (RemoveItemAt) 슬롯에 아이템이 없습니다.")
+        return false
+    end
+
+    -- 아이템 개수가 충분한지 확인
+    if stack.Count < itemCount then
+        log_error("[SimpleInventory] (RemoveItemAt) 아이템 개수가 부족합니다.")
+        return false
+    end
+
+    -- 아이템 개수 감소
+    stack.Count -= itemCount
+
+    -- 남은 아이템 개수에 따라 처리
+    if stack.Count > 0 then
+        -- 아이템이 남아 있으면 수정 이벤트 전송
+        self:SendItemModifiedEvent(stack)
+    else
+        -- 아이템이 다 사용되었으면 슬롯에서 제거
+        self.ItemStacks[itemType][slotIndex] = nil
+        self:SendItemRemovedEvent(stack)
+    end
+
+    return true
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SendMesoModifiedEventToClient" ExecSpace="Client">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="event" Type="SimpleInventoryGoldModifiedEvent" DefaultValue="" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+self.Gold = event.Gold
+
+self.Entity:SendEvent(event)
+
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SendMesoModifiedEvent" ExecSpace="ServerOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="gold" Type="integer" DefaultValue="0" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+local event = SimpleInventoryGoldModifiedEvent()
+event.Gold = gold
+self.Entity:SendEvent(event)
+
+-- 로컬 플레이어에게만 전달
+self:SendMesoModifiedEventToClient(event, self.Entity.PlayerComponent.UserId)
+
+
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SetGold" ExecSpace="ServerOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="gold" Type="integer" DefaultValue="0" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+self.Gold = gold
+self:SendMesoModifiedEvent(gold)
+]]></Code>
+    </CodeBlockMethod>
+  </Methods>
+  <EntityEventHandlers>
+    <CodeBlockEntityEventHandler Name="HandleUserLeaveEvent" EventName="UserLeaveEvent" ParameterName="event" Target="service:UserService" Scope="All">
+      <Code><![CDATA[
+--------------- Native Event Sender Info ----------------
+-- Sender: UserService
+-- Space: Server
+---------------------------------------------------------
+
+-- Parameters
+local ProfileCode = event.ProfileCode
+local UserId = event.UserId
+---------------------------------------------------------
+    local thisUserId = self.Entity.PlayerComponent.UserId
+
+    if thisUserId ~= UserId then
+    	return
+    end
+
+    -- 플레이를 끝낼 때 인벤토리 데이터 정보를 저장함
+    local userDataStorage = _DataStorageService:GetUserDataStorage(thisUserId)
+    if userDataStorage ~= nil then
+    	local saveData = self:Serialize()
+    	userDataStorage:SetAndWait("SimpleInventoryData", saveData)
+    end
+]]></Code>
+    </CodeBlockEntityEventHandler>
+  </EntityEventHandlers>
+</CodeBlockFile>

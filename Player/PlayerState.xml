@@ -1,0 +1,101 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CodeBlockFile xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Id="ec807aa5-6596-481f-bd41-dc025c835aec" Language="Lua" Name="PlayerState" Type="Component" Source="None" ModifyTime="2024-09-08T12:45:28.4169777+09:00">
+  <CoreVersion Major="0" Minor="2" />
+  <ScriptVersion Major="1" Minor="1" />
+  <Description />
+  <Properties>
+    <CodeBlockProperty Name="nowHp" Type="number" DefaultValue="100" SyncDirection="All" />
+    <CodeBlockProperty Name="maxHp" Type="number" DefaultValue="100" SyncDirection="All" />
+    <CodeBlockProperty Name="nowMp" Type="number" DefaultValue="100" SyncDirection="All" />
+    <CodeBlockProperty Name="maxMp" Type="number" DefaultValue="100" SyncDirection="All" />
+    <CodeBlockProperty Name="nowExp" Type="number" DefaultValue="0" SyncDirection="All" />
+    <CodeBlockProperty Name="maxExp" Type="number" DefaultValue="50" SyncDirection="All" />
+    <CodeBlockProperty Name="nowFatigue" Type="number" DefaultValue="100" SyncDirection="All" />
+    <CodeBlockProperty Name="maxFatigue" Type="number" DefaultValue="100" SyncDirection="All" />
+    <CodeBlockProperty Name="lv" Type="number" DefaultValue="1" SyncDirection="All" />
+    <CodeBlockProperty Name="UiHp" Type="Component" DefaultValue="2a7c01b8-f611-4a1e-93eb-5f1cc79b1ff5:UITransformComponent" SyncDirection="None" />
+    <CodeBlockProperty Name="TextHp" Type="Component" DefaultValue="889432fe-2b08-4ad0-8d32-a75c0b53281b:TextComponent" SyncDirection="None" />
+    <CodeBlockProperty Name="UiMp" Type="Component" DefaultValue="359d7492-1517-46c9-ae06-80412499fb56:UITransformComponent" SyncDirection="None" />
+    <CodeBlockProperty Name="TextMp" Type="Component" DefaultValue="d1213ed3-9b03-4ed2-b49c-0dfde8750c31:TextComponent" SyncDirection="None" />
+    <CodeBlockProperty Name="UiExp" Type="Component" DefaultValue="f5b8466d-5a5c-43e2-9eac-bff608d46a56:UITransformComponent" SyncDirection="None" />
+    <CodeBlockProperty Name="TextExp" Type="Component" DefaultValue="d82ab8cb-9ce8-477b-97e3-fcc837ad2270:TextComponent" SyncDirection="None" />
+    <CodeBlockProperty Name="TextLv" Type="Component" DefaultValue="b572d038-e25e-4789-b8ed-f61c25c97ef0:TextComponent" SyncDirection="None" />
+    <CodeBlockProperty Name="NewValue1" Type="number" DefaultValue="0" SyncDirection="None" />
+    <CodeBlockProperty Name="NewValue2" Type="number" DefaultValue="0" SyncDirection="None" />
+  </Properties>
+  <Methods>
+    <CodeBlockMethod Name="OnUpdate" ExecSpace="ClientOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="delta" Type="number" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+-- HP 로직
+self.maxHp = 100*(1.1^self.lv) 
+self.TextHp.Text = tostring(math.floor(self.nowHp)).."/"..tostring(math.floor(self.maxHp))
+
+local hpRatio = self.nowHp / self.maxHp
+self.UiHp.RectSize.y = 200 * hpRatio
+
+
+if self.nowHp <= 0 then 
+    self.Entity.StateComponent:ChangeState("DEAD")
+end
+
+-- MP 로직
+self.maxMp = 100*(1.1^self.lv) 
+
+self.TextMp.Text = tostring(math.floor(self.nowMp)).."/"..tostring(math.floor(self.maxMp))
+
+local mpRatio = self.nowMp / self.maxMp
+self.UiMp.RectSize.y = 200 * mpRatio
+
+
+
+
+-- EXP 로직
+
+self.TextLv.Text = "LV"..tostring(math.floor(self.lv))
+local expRatio = self.nowExp / self.maxExp
+self.UiExp.RectSize.x = 500 * expRatio
+
+if self.nowExp >= self.maxExp then 
+	self.nowExp = self.nowExp-self.maxExp
+	self.UiExp.RectSize.x = 0
+	
+    self.lv = self.lv + 1 
+	self.maxExp = 2000*(1.4^self.lv)
+
+	
+end
+
+--test
+--local ItemStack = {
+--    Equ = { "Sword", "Shield" },
+--    Con = { "Potion", "Elixir" },
+--    Etc = { "Stone", "Feather" },
+--    Qst = { "Quest1", "Quest2" }
+--}
+--
+---- ItemStack의 모든 요소를 순회
+--for category, items in pairs(ItemStack) do
+--    print("Category: " .. category)
+--    for index, item in pairs(items) do
+--        print("  Item: " .. item)
+--    end
+--end
+]]></Code>
+    </CodeBlockMethod>
+  </Methods>
+  <EntityEventHandlers>
+    <CodeBlockEntityEventHandler Name="HandleButtonPressedEvent" EventName="ButtonPressedEvent" ParameterName="event" Target="self" Scope="All">
+      <Code><![CDATA[
+--------------- Native Event Sender Info ----------------
+-- Sender: ButtonComponent
+-- Space: Client
+---------------------------------------------------------
+
+]]></Code>
+    </CodeBlockEntityEventHandler>
+  </EntityEventHandlers>
+</CodeBlockFile>

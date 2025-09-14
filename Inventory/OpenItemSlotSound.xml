@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CodeBlockFile xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Id="69a22313-f9fb-4f32-bbc3-cac502c69ae9" Language="Lua" Name="OpenItemSlotSound" Type="Component" Source="None" ModifyTime="2024-10-28T18:44:40.550364+09:00">
+  <CoreVersion Major="0" Minor="2" />
+  <ScriptVersion Major="1" Minor="1" />
+  <Description />
+  <Properties />
+  <Methods />
+  <EntityEventHandlers>
+    <CodeBlockEntityEventHandler Name="HandleButtonClickEvent" EventName="ButtonClickEvent" ParameterName="event" Target="self" Scope="All">
+      <Code><![CDATA[
+--------------- Native Event Sender Info ----------------
+-- Sender: ButtonComponent
+-- Space: Client
+---------------------------------------------------------
+
+-- Parameters
+-- local Entity = event.Entity
+---------------------------------------------------------
+_SoundService:PlaySound("21600ec9d3a04cfeb69c6fe0c50e197c",1)
+
+
+]]></Code>
+    </CodeBlockEntityEventHandler>
+  </EntityEventHandlers>
+</CodeBlockFile>

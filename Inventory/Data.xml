@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CodeBlockFile xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Id="9b4b0415-914f-456a-96e6-1c11682b53b9" Language="Lua" Name="Data" Type="Logic" Source="None" ModifyTime="2024-09-09T17:31:50.0361669+09:00">
+  <CoreVersion Major="0" Minor="2" />
+  <ScriptVersion Major="1" Minor="1" />
+  <Description />
+  <Properties>
+    <CodeBlockProperty Name="ItemTable" Type="table" DefaultValue="{}" SyncDirection="None" />
+    <CodeBlockProperty Name="ItemTableRowCount" Type="integer" DefaultValue="0" SyncDirection="None" />
+  </Properties>
+  <Methods>
+    <CodeBlockMethod Name="OnBeginPlay" ExecSpace="All">
+      <Return Type="void" SyncDirection="None" />
+      <Code><![CDATA[
+    local dataset = _DataService:GetTable("ItemTableDataSet")
+    local rowCount = dataset:GetRowCount()
+
+    for i = 1, rowCount do
+		---@type string 
+		local type = dataset:GetCell(i, "Type")
+    	---@type string
+    	local id = dataset:GetCell(i, "Id")
+    	---@type string
+    	local name = dataset:GetCell(i, "Name")
+    	---@type string
+    	local iconRUID = dataset:GetCell(i, "IconRUID")
+    	---@type integer
+    	local maxStackCount = math.tointeger(tonumber(dataset:GetCell(i, "MaxStackCount")))
+    	---@type integer
+    	local price = math.tointeger(tonumber(dataset:GetCell(i, "Price")))
+		---@type boolean
+		local exchangable = false 
+		---@type boolean 
+		local consumable = false
+
+    	local data = ItemInfo()
+		data.Type = type
+    	data.Index = i
+    	data.Id = id
+    	data.Name = name
+    	data.IconRUID = iconRUID
+    	data.MaxStackCount = maxStackCount
+    	data.Price = price
+		data.Exchangable = exchangable 
+		data.Consumable = consumable
+
+    	if self.ItemTable[id] ~= nil then
+    		log_warning ("[SimpleInventoryItemTable] 중복 아이템 Id: " .. id)
+    	end
+
+    	self.ItemTable[id] = data
+    end
+
+    -- 전체 아이템 수
+    self.ItemTableRowCount = rowCount
+	
+]]></Code>
+    </CodeBlockMethod>
+  </Methods>
+  <EntityEventHandlers />
+</CodeBlockFile>

@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CodeBlockFile xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Id="fd56d0d4-3046-4c22-9cf0-6c9279ca9c24" Language="Lua" Name="SimpleInventoryItemModifiedEvent" Type="Event" Source="None" ModifyTime="2024-09-05T19:38:13.7687713+09:00">
+  <CoreVersion Major="0" Minor="2" />
+  <ScriptVersion Major="1" Minor="1" />
+  <Description />
+  <Properties>
+    <CodeBlockProperty Name="Type" Type="string" DefaultValue="&quot;&quot;" SyncDirection="All" />
+    <CodeBlockProperty Name="SlotIndex" Type="integer" DefaultValue="0" SyncDirection="All" />
+    <CodeBlockProperty Name="ItemId" Type="string" DefaultValue="&quot;&quot;" SyncDirection="All" />
+    <CodeBlockProperty Name="ItemCount" Type="integer" DefaultValue="0" SyncDirection="All" />
+  </Properties>
+  <Methods />
+  <EntityEventHandlers />
+</CodeBlockFile>

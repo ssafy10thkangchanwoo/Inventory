@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CodeBlockFile xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Id="4f56b633-ad42-404f-a13b-ccf6976c6374" Language="Lua" Name="ItemStack" Type="StructType" Source="None" ModifyTime="2024-09-05T18:10:16.3926787+09:00">
+  <CoreVersion Major="0" Minor="2" />
+  <ScriptVersion Major="1" Minor="1" />
+  <Description />
+  <Properties>
+    <CodeBlockProperty Name="Type" Type="string" DefaultValue="&quot;&quot;" SyncDirection="All" />
+    <CodeBlockProperty Name="SlotIndex" Type="integer" DefaultValue="0" SyncDirection="All" />
+    <CodeBlockProperty Name="ItemId" Type="string" DefaultValue="&quot;&quot;" SyncDirection="All" />
+    <CodeBlockProperty Name="Count" Type="integer" DefaultValue="0" SyncDirection="All" />
+  </Properties>
+  <Methods>
+    <CodeBlockMethod Name="ToTable" ExecSpace="All">
+      <Return Type="table" DefaultValue="{}" SyncDirection="None" />
+      <Code><![CDATA[
+return { Type = self.Type, SlotIndex = self.SlotIndex, ItemId = self.ItemId, Count = self.Count }
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="FromTable" ExecSpace="All">
+      <Return Type="void" DefaultValue="" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="data" Type="table" DefaultValue="{}" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+self.Type = data.Type
+self.SlotIndex = data.SlotIndex
+self.ItemId = data.ItemId
+self.Count = data.Count
+]]></Code>
+    </CodeBlockMethod>
+  </Methods>
+  <EntityEventHandlers />
+</CodeBlockFile>

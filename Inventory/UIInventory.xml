@@ -1,0 +1,284 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CodeBlockFile xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Id="3dea55df-7510-4514-8be8-ee91d353a1cc" Language="Lua" Name="UIInventory" Type="Component" Source="None" ModifyTime="2024-09-19T16:44:08.728379+09:00">
+  <CoreVersion Major="0" Minor="2" />
+  <ScriptVersion Major="1" Minor="2" />
+  <Description />
+  <Properties>
+    <CodeBlockProperty Name="itemUI" Type="Entity" DefaultValue="nil" SyncDirection="None" />
+    <CodeBlockProperty Name="scrollView" Type="Entity" DefaultValue="nil" SyncDirection="None" />
+    <CodeBlockProperty Name="SlotItems" Type="dictionary" DefaultValue="string|Entity" SyncDirection="None" />
+    <CodeBlockProperty Name="inventoryBtnPath" Type="string" DefaultValue="&quot;/ui/PlayerState/InventoryBtn&quot;" SyncDirection="None" />
+    <CodeBlockProperty Name="GoldUI" Type="Entity" DefaultValue="nil" SyncDirection="All" />
+    <CodeBlockProperty Name="SlotList" Type="table" DefaultValue="{Equ = {}, Con = {}, Mat = {}, Qst = {}}" SyncDirection="None" />
+    <CodeBlockProperty Name="NewValue1" Type="number" DefaultValue="0" SyncDirection="All" />
+  </Properties>
+  <Methods>
+    <CodeBlockMethod Name="OnBeginPlay" ExecSpace="ClientOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments />
+      <Code><![CDATA[
+
+-- UI 설정
+self.itemUI = _EntityService:GetEntityByPath(self.Entity.Path .. "/InventoryPanel/Inventory_ScrollView/item_slot")
+self.itemUI:SetEnable(false)
+self.scrollView = _EntityService:GetEntityByPath(self.Entity.Path .. "/InventoryPanel/Inventory_ScrollView")
+self.GoldUI = _EntityService:GetEntityByPath(self.Entity.Path .. "/InventoryPanel/CoinPanel/coin_count")
+
+
+-- 인벤토리 열기 버튼 설정
+local inventoryButton = _EntityService:GetEntityByPath(self.inventoryBtnPath)
+if inventoryButton ~= nil then
+
+	local btnControl = function()
+    if self.Entity.Enable == true then
+        -- 인벤토리가 열려있으면 닫기
+        self:CloseFunc()
+    else
+        -- 인벤토리가 닫혀있으면 열기
+        self:OpenFunc()
+    end
+	end
+	-- 기본 카테고리를 장비(Equipment)로 설정하여 인벤토리 열기
+	self:SwitchCategory("Equ")
+        
+	if inventoryButton.ButtonComponent == nil then
+		inventoryButton:AddComponent("MOD.Core.ButtonComponent")
+	end
+		inventoryButton:ConnectEvent(ButtonClickEvent, btnControl)
+	end
+
+    -- 닫기 버튼 설정
+    local closeButton = _EntityService:GetEntityByPath(self.Entity.Path .. "/InventoryPanel/CloseButton")
+    local closeFunc = function()
+        self:CloseFunc()
+    end
+    closeButton:ConnectEvent(ButtonClickEvent, closeFunc)
+
+    -- 각 카테고리별로 슬롯 생성 (Equ, Con, Mat, Qst)
+    local categories = {"Equ", "Con", "Mat", "Qst"}
+    self.SlotList = {Equ = {}, Con = {}, Mat = {}, Qst = {}}  -- 카테고리별로 슬롯을 저장할 테이블 초기화
+
+    for _, category in ipairs(categories) do
+        -- 해당 카테고리의 용량을 가져옴
+        local capacity = _UserService.LocalPlayer.SimpleInventory.Capacity
+
+        -- 카테고리별로 슬롯 생성
+        for i = 1, capacity do
+            local itemSlot = _SpawnService:SpawnByEntity(self.itemUI, "Slot", Vector3.zero, self.scrollView)
+            itemSlot.UIInventoryItemSlot:Clear()
+
+            -- 생성한 슬롯을 비활성화 상태로 시작
+            itemSlot:SetEnable(false)
+
+            -- 해당 카테고리의 슬롯 리스트에 추가
+            self.SlotList[category][i] = itemSlot
+        end
+    end
+    -- 카테고리 버튼 클릭 시 카테고리 전환
+    local btnEquipment = _EntityService:GetEntityByPath(self.Entity.Path .. "/InventoryPanel/Btn_Equipment")
+    local btnConsumption = _EntityService:GetEntityByPath(self.Entity.Path .. "/InventoryPanel/Btn_Consumption")
+    local btnMaterials = _EntityService:GetEntityByPath(self.Entity.Path .. "/InventoryPanel/Btn_Materials")
+    local btnQuest = _EntityService:GetEntityByPath(self.Entity.Path .. "/InventoryPanel/Btn_Quest")
+
+    -- 장비(Equipment) 버튼 클릭 시
+    btnEquipment:ConnectEvent(ButtonClickEvent, function() self:SwitchCategory("Equ") end)
+
+    -- 소비품(Consumption) 버튼 클릭 시
+    btnConsumption:ConnectEvent(ButtonClickEvent, function() self:SwitchCategory("Con") end)
+
+    -- 재료(Materials) 버튼 클릭 시
+    btnMaterials:ConnectEvent(ButtonClickEvent, function() self:SwitchCategory("Mat") end)
+
+    -- 퀘스트(Quest) 버튼 클릭 시
+    btnQuest:ConnectEvent(ButtonClickEvent, function() self:SwitchCategory("Qst") end)
+
+    -- 인벤토리를 열었을 때 기본으로 장비 인벤토리를 표시
+    self:SwitchCategory("Equ")
+
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SetSlot" ExecSpace="ClientOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="itemType" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+        <CodeBlockProperty Name="slotIndex" Type="integer" DefaultValue="0" SyncDirection="None" />
+        <CodeBlockProperty Name="itemId" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+        <CodeBlockProperty Name="itemCount" Type="integer" DefaultValue="0" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+local slot = self.SlotList[itemType][slotIndex]
+
+slot.UIInventoryItemSlot:SetData(itemType, slotIndex, itemId, itemCount)
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SetGold" ExecSpace="ClientOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="gold" Type="integer" DefaultValue="0" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+self.GoldUI.TextComponent.Text = tostring(gold)
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="ClearSlot" ExecSpace="All">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="itemType" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+        <CodeBlockProperty Name="slotIndex" Type="integer" DefaultValue="0" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    local slot = self.SlotList[itemType][slotIndex]
+    slot.UIInventoryItemSlot:Clear()
+	
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="SwitchCategory" ExecSpace="ClientOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="itemType" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    -- 모든 카테고리의 슬롯을 비활성화
+    for _, type in ipairs({"Equ", "Con", "Mat", "Qst"}) do
+        for _, slot in ipairs(self.SlotList[type]) do
+            slot:SetEnable(false)
+        end
+    end
+
+    -- 선택한 카테고리의 슬롯만 활성화
+    for _, slot in ipairs(self.SlotList[itemType]) do
+        slot:SetEnable(true)
+    end
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="OpenFunc" ExecSpace="ClientOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Code><![CDATA[
+self.Entity.Enable = true
+_SoundService:PlaySound("21600ec9d3a04cfeb69c6fe0c50e197c",1)
+log("열림")
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="CloseFunc" ExecSpace="ClientOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Code><![CDATA[
+self.Entity.Enable = false
+log("닫힘")
+_SoundService:PlaySound("21600ec9d3a04cfeb69c6fe0c50e197c",1)
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="ButtonControl" ExecSpace="ClientOnly">
+      <Return Type="void" SyncDirection="None" />
+      <Code><![CDATA[
+if self.Entity.Enable == true then 
+	self.Entity.Enable = false 
+else 
+	self.Entity.Enable = true
+end
+]]></Code>
+    </CodeBlockMethod>
+  </Methods>
+  <EntityEventHandlers>
+    <CodeBlockEntityEventHandler Name="HandleSimpleInventoryInitializedEvent" EventName="SimpleInventoryInitializedEvent" ParameterName="event" Target="localPlayer" Scope="All">
+      <Code><![CDATA[
+-- Parameters
+local Gold = event.Gold
+local ItemStacks = event.ItemStacks
+---------------------------------------------------------
+    self:SetGold(Gold)
+
+for category, stacks in pairs(ItemStacks) do
+    for _, stack in pairs(stacks) do
+        if stack ~= nil then
+            self:SetSlot(stack.Type, stack.SlotIndex, stack.ItemId, stack.Count)
+        end
+    end
+end
+]]></Code>
+    </CodeBlockEntityEventHandler>
+    <CodeBlockEntityEventHandler Name="HandleSimpleInventoryItemAddedEvent" EventName="SimpleInventoryItemAddedEvent" ParameterName="event" Target="localPlayer" Scope="All">
+      <Code><![CDATA[
+-- Parameters
+local Type = event.Type
+local SlotIndex = event.SlotIndex
+local ItemId = event.ItemId
+local ItemCount = event.ItemCount
+---------------------------------------------------------
+self:SetSlot(Type, SlotIndex, ItemId, ItemCount)
+
+]]></Code>
+    </CodeBlockEntityEventHandler>
+    <CodeBlockEntityEventHandler Name="HandleSimpleInventoryItemModifiedEvent" EventName="SimpleInventoryItemModifiedEvent" ParameterName="event" Target="localPlayer" Scope="All">
+      <Code><![CDATA[
+-- Parameters
+local Type = event.Type
+local SlotIndex = event.SlotIndex
+local ItemId = event.ItemId
+local ItemCount = event.ItemCount
+---------------------------------------------------------
+    if ItemCount > 0 then
+    	self:SetSlot(Type, SlotIndex, ItemId, ItemCount)
+    else
+    	self:ClearSlot(Type, SlotIndex)
+    end
+]]></Code>
+    </CodeBlockEntityEventHandler>
+    <CodeBlockEntityEventHandler Name="HandleSimpleInventoryGoldModifiedEvent" EventName="SimpleInventoryGoldModifiedEvent" ParameterName="event" Target="self" Scope="All">
+      <Code><![CDATA[
+-- Parameters
+local Gold = event.Gold
+---------------------------------------------------------
+self:SetGold(Gold)
+]]></Code>
+    </CodeBlockEntityEventHandler>
+    <CodeBlockEntityEventHandler Name="HandleSimpleInventoryItemRemovedEvent" EventName="SimpleInventoryItemRemovedEvent" ParameterName="event" Target="self" Scope="All">
+      <Code><![CDATA[
+-- Parameters
+local Type = event.Type
+local SlotIndex = event.SlotIndex
+local ItemId = event.ItemId
+---------------------------------------------------------
+self:ClearSlot(Type, SlotIndex)
+]]></Code>
+    </CodeBlockEntityEventHandler>
+    <CodeBlockEntityEventHandler Name="HandleKeyDownEvent" EventName="KeyDownEvent" ParameterName="event" Target="service:InputService" Scope="All">
+      <Code><![CDATA[
+--------------- Native Event Sender Info ----------------
+-- Sender: InputService
+-- Space: Client
+---------------------------------------------------------
+
+-- Parameters
+local key = event.key
+---------------------------------------------------------
+if key == KeyboardKey.I then
+	print("keybnoard") 
+	if self.Entity.Enable == true then 
+		self:CloseFunc()
+	else 
+	self:OpenFunc()
+	end
+end
+]]></Code>
+    </CodeBlockEntityEventHandler>
+    <CodeBlockEntityEventHandler Name="HandleButtonClickEvent" EventName="ButtonClickEvent" ParameterName="event" Target="entity:c98e39a5-7198-4ec1-9284-ded8d71ecde9" Scope="All">
+      <Code><![CDATA[
+--------------- Native Event Sender Info ----------------
+-- Sender: ButtonComponent
+-- Space: Client
+---------------------------------------------------------
+
+-- Parameters
+-- local Entity = event.Entity
+---------------------------------------------------------
+    if self.Entity.Enable == true then
+        -- 인벤토리가 열려있으면 닫기
+        self:CloseFunc()
+    else
+        -- 인벤토리가 닫혀있으면 열기
+        self:OpenFunc()
+    end
+]]></Code>
+    </CodeBlockEntityEventHandler>
+  </EntityEventHandlers>
+</CodeBlockFile>

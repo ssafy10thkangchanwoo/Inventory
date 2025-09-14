@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CodeBlockFile xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Id="17a16ef3-3005-45dc-bb9a-d988eb6c077f" Language="Lua" Name="SimpleInventoryInitializedEvent" Type="Event" Source="None" ModifyTime="2024-09-08T15:45:44.43104+09:00">
+  <CoreVersion Major="0" Minor="2" />
+  <ScriptVersion Major="1" Minor="1" />
+  <Description />
+  <Properties>
+    <CodeBlockProperty Name="Gold" Type="integer" DefaultValue="0" SyncDirection="All" />
+    <CodeBlockProperty Name="ItemStacks" Type="table" DefaultValue="{Equ={},Con={},Mat={},Qst={}}" SyncDirection="None" />
+  </Properties>
+  <Methods />
+  <EntityEventHandlers />
+</CodeBlockFile>

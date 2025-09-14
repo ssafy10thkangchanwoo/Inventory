@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CodeBlockFile xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" Id="1effd604-74ee-404d-b4e5-a79b3554b7a6" Language="Lua" Name="UIInventoryItemSlot" Type="Component" Source="None" ModifyTime="2024-09-09T17:32:59.1420213+09:00">
+  <CoreVersion Major="0" Minor="2" />
+  <ScriptVersion Major="1" Minor="0" />
+  <Description />
+  <Properties>
+    <CodeBlockProperty Name="Type" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+    <CodeBlockProperty Name="SlotIndex" Type="integer" DefaultValue="0" SyncDirection="None" />
+    <CodeBlockProperty Name="ItemId" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+    <CodeBlockProperty Name="ItemCount" Type="integer" DefaultValue="0" SyncDirection="None" />
+  </Properties>
+  <Methods>
+    <CodeBlockMethod Name="SetData" ExecSpace="All">
+      <Return Type="void" SyncDirection="None" />
+      <Arguments>
+        <CodeBlockProperty Name="itemType" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+        <CodeBlockProperty Name="slotIndex" Type="integer" DefaultValue="0" SyncDirection="None" />
+        <CodeBlockProperty Name="itemId" Type="string" DefaultValue="&quot;&quot;" SyncDirection="None" />
+        <CodeBlockProperty Name="itemCount" Type="integer" DefaultValue="0" SyncDirection="None" />
+      </Arguments>
+      <Code><![CDATA[
+    
+	---@type ItemInfo
+    local itemInfo = _Data.ItemTable[itemId]
+
+    if itemInfo == nil then
+    	log_error("[UIInventoryItemSlot] (SetData) 아이템 Id 오류")
+    	return
+    end
+
+    local imageEntity = self.Entity:GetChildByName("img_slot")
+    local countEntity = imageEntity:GetChildByName("item_count")
+
+    imageEntity.SpriteGUIRendererComponent.ImageRUID = itemInfo.IconRUID
+    countEntity.TextComponent.Text = tostring(itemCount)
+    countEntity:SetEnable(true)
+
+    -- 카운트가 1보다 큰 경우만 카운트 표시
+    if itemCount > 1 then
+        countEntity:SetEnable(true)
+    else
+        countEntity:SetEnable(false)
+    end
+
+    -- 슬롯 정보 저장
+    self.Type = itemType  -- 아이템 타입을 저장
+    self.SlotIndex = slotIndex
+    self.ItemId = itemId
+]]></Code>
+    </CodeBlockMethod>
+    <CodeBlockMethod Name="Clear" ExecSpace="All">
+      <Return Type="void" SyncDirection="None" />
+      <Code><![CDATA[
+    local imageEntity = self.Entity:GetChildByName("img_slot")
+    imageEntity.SpriteGUIRendererComponent.ImageRUID = "129f02486c2baef49a41b31ce16171f6"  -- 기본 빈 슬롯 이미지
+    local countEntity = imageEntity:GetChildByName("item_count")
+    countEntity.TextComponent.Text = nil
+    countEntity:SetEnable(false)
+
+    -- 슬롯 정보 초기화
+    self.ItemId = ""
+    self.ItemCount = 0
+    self.SlotIndex = -1   -- 슬롯 인덱스 초기화
+    self.Type = ""        -- 아이템 타입 초기화
+
+]]></Code>
+    </CodeBlockMethod>
+  </Methods>
+  <EntityEventHandlers>
+    <CodeBlockEntityEventHandler Name="HandleButtonClickEvent" EventName="ButtonClickEvent" ParameterName="event" Target="self" Scope="All">
+      <Code><![CDATA[
+-- Parameters
+local Entity = event.Entity
+--------------------------------------------------------
+
+if self.item == nil then
+	return
+end
+
+-- TODO: item logic
+]]></Code>
+    </CodeBlockEntityEventHandler>
+  </EntityEventHandlers>
+</CodeBlockFile>

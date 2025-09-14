@@ -1,0 +1,8 @@
+﻿Type,Id,Name,IconRUID,MaxStackCount,Price,Exchangable,Consumable
+Con,potion_red,빨간 포션,323920d2805d4ec1aa85eca9e3e1cab2,5,40,,1
+Con,potion_redpill,빨간 알약,a821ee95c9c6486d9db0b6458eeaa549,10,50,,1
+Con,potion_blue,파란 포션,7e9b39b73f4945b1a8d77db6c99a6946,5,190,,1
+Con,potion_bluepill,파란 알약,f95f8f220d8d42aeb0dd8698a209c8c8,10,200,,1
+Con,arrow,화살,b4d01db53b424753b1596cf6a63be944,99,1,,0
+Equ,sword,검,ca56486c7c394341b8e845653fb8ed73,1,10000,,0
+Mat,shell,껍질,3eb056d03f034a29b52bfa917319d71a,200,5,,0
